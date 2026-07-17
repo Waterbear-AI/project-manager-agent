@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Project Manager · Dashboard</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --panel: #161b22;
+    --panel-2: #1c232d;
+    --border: #2a323d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #4493f8;
+    --on_track: #3fb950;
+    --at_risk: #d29922;
+    --blocked: #f85149;
+    --unknown: #6e7681;
+    --p0: #f85149;
+    --p1: #d29922;
+    --p2: #4493f8;
+    --p3: #6e7681;
+    --review: #a371f7;
+    --shadow: 0 1px 3px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.25);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 80px; }
+
+  header.top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 4px; }
+  header.top h1 { font-size: 22px; margin: 0; letter-spacing: -.3px; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 8px; }
+  .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; min-width: 92px; }
+  .stat .n { font-size: 24px; font-weight: 650; letter-spacing: -.5px; }
+  .stat .l { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat.danger .n { color: var(--blocked); }
+  .stat.warn .n { color: var(--at_risk); }
+
+  h2.section { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 34px 0 12px; font-weight: 600; }
+
+  /* This Week */
+  .focus { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); border-radius: 14px; padding: 6px 4px; }
+  .focus.empty { padding: 18px; color: var(--muted); text-align: center; font-size: 14px; }
+  .focus-item { border-bottom: 1px solid var(--border); }
+  .focus-item:last-child { border-bottom: none; }
+  .focus-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; }
+  .focus-row.has-note { cursor: pointer; }
+  .focus-row.has-note:hover { background: var(--panel-2); }
+  .focus-row .proj { font-size: 12px; color: var(--muted); min-width: 130px; }
+  .focus-row .est { flex: none; min-width: 56px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .focus-row .task { flex: 1; }
+  .caret { color: var(--muted); font-size: 12px; flex: none; width: 14px; text-align: center; }
+  .focus-note { display: none; padding: 2px 16px 12px 40px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .focus-note b { color: var(--text); font-weight: 600; }
+  .copy-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; color: var(--muted); cursor: pointer; transition: color .12s, background .12s, border-color .12s; }
+  .copy-btn:hover { color: var(--text); background: var(--panel-2); border-color: var(--border); }
+  .copy-btn.copied { color: var(--on_track); }
+  .copy-btn svg { width: 15px; height: 15px; display: block; }
+  .bucket-sel { flex: none; font: inherit; font-size: 12px; line-height: 1.2; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; cursor: pointer; color-scheme: dark; }
+  .bucket-sel:hover { border-color: var(--muted); color: var(--text); }
+  #doneDatePicker { font: inherit; font-size: 13px; color: var(--text); background: var(--panel); border: 1px solid var(--accent); border-radius: 7px; padding: 4px 8px; color-scheme: dark; }
+  .prio-sel { flex: none; font: inherit; cursor: pointer; color-scheme: dark; }
+  .prio-sel:hover { filter: brightness(1.2); }
+
+  /* Focus: per-item status dropdown + status-group headers */
+  .focus-group-hd { display: flex; align-items: center; gap: 8px; padding: 12px 16px 6px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); border-top: 2px solid currentColor; }
+  .focus-group-hd:first-child { border-top: none; padding-top: 11px; } /* no line atop the first section (panel edge already bounds it) */
+  .focus-group-hd .gdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+  .focus-group-hd .gcount { color: var(--muted); font-weight: 600; opacity: .65; }
+  .focus-group-hd.st-in_progress { color: var(--accent); }
+  .focus-group-hd.st-in_review   { color: var(--review); }
+  .focus-group-hd.st-todo        { color: var(--muted); }
+  .focus-group-hd.st-done        { color: var(--on_track); }
+  .status-sel { flex: none; font: inherit; font-size: 12px; line-height: 1.2; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 7px; padding: 3px 6px; cursor: pointer; color-scheme: dark; }
+  .status-sel:hover { border-color: var(--muted); }
+  .status-sel.st-in_progress { color: var(--accent); border-color: var(--accent); }
+  .status-sel.st-in_review   { color: var(--review); border-color: var(--review); }
+  .status-sel.st-done        { color: var(--on_track); border-color: var(--on_track); }
+  .focus-item.is-done .task { text-decoration: line-through; }
+  .focus-item.is-done .task, .focus-item.is-done .proj, .focus-item.is-done .est { opacity: .55; }
+  .focus-group-hd .done-copy { margin-left: auto; width: 22px; height: 22px; }
+  .focus-group-hd .done-copy svg { width: 13px; height: 13px; }
+
+  /* Done — completed tasks grouped by week (collapsible history, by doneDate) */
+  .dw-check { flex: none; width: 16px; text-align: center; color: var(--on_track); font-weight: 700; }
+  .dw-date { flex: none; min-width: 92px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .done-week-item .task, .done-week-item .proj { color: var(--muted); }
+  .done-week-group { background: linear-gradient(180deg, var(--panel-2), var(--panel)); border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
+  .dw-week-hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+  .dw-week-hd:hover { background: var(--panel-2); }
+  .dw-week-hd .caret { flex: none; }
+  .dw-week-label { color: var(--text); }
+  .dw-badge { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--on_track); border: 1px solid var(--on_track); border-radius: 999px; padding: 1px 8px; }
+  .dw-week-hd .bl-count { margin-left: auto; }
+  .dw-week-body { padding: 0 4px 4px; }
+
+  /* Backlog (collapsible) */
+  .section.toggle { cursor: pointer; user-select: none; }
+  .section.toggle .caret { color: var(--muted); }
+  .bl-count { color: var(--muted); font-weight: 400; }
+  .backlog-proj { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 16px; margin-bottom: 12px; }
+  .bl-proj-name { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .bl-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .bl-item:first-of-type { border-top: none; }
+  .bl-task { flex: 1; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+
+  /* Team availability */
+  .avail { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 6px 4px; }
+  .avail.empty { padding: 16px; color: var(--muted); text-align: center; font-size: 14px; }
+  .avail-row { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-bottom: 1px solid var(--border); }
+  .avail-row:last-child { border-bottom: none; }
+  .avail-row .who { min-width: 150px; font-size: 14px; }
+  .avail-row .who span { color: var(--muted); font-size: 12px; }
+  .avail-row .when { flex: 1; color: var(--muted); font-size: 13px; }
+  .avail-row .tag { flex: none; white-space: nowrap; }
+  .badge { font-size: 11px; padding: 3px 9px; border-radius: 999px; color: #fff; white-space: nowrap; }
+
+  /* Who's doing what */
+  .assign-proj { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  .ap-proj-name { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 6px; }
+  .assign-person { display: flex; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); }
+  .ap-name { min-width: 160px; font-size: 14px; flex: none; }
+  .ap-name span { color: var(--muted); font-size: 12px; display: block; }
+  .ap-items { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+  .ws-pill { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); margin: 0 6px 4px 0; }
+  .ap-act { font-size: 13px; color: var(--text); }
+  .ap-act .tag { margin-left: 4px; }
+
+  /* Cards */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; cursor: pointer; transition: border-color .15s, transform .1s; position: relative; overflow: hidden; }
+  .card:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .card .accent-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+  .card .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; letter-spacing: -.2px; }
+  .card .one { color: var(--muted); font-size: 13px; margin: 2px 0 14px; min-height: 18px; }
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill { font-size: 11px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+  .pill.health { color: #fff; border: none; }
+  .pill.prio { font-weight: 700; }
+
+  .progress { height: 6px; background: var(--panel-2); border-radius: 999px; overflow: hidden; margin-bottom: 12px; }
+  .progress > i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+
+  .next { font-size: 13px; }
+  .next .lbl { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .next .t { margin-top: 3px; }
+  .meta-line { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+
+  /* Modal */
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 50; }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; max-width: 720px; width: 100%; box-shadow: var(--shadow); }
+  .modal .m-head { padding: 22px 24px; border-bottom: 1px solid var(--border); }
+  .modal .m-body { padding: 8px 24px 24px; }
+  .modal h2 { margin: 0 0 4px; font-size: 20px; }
+  .modal .close { position: absolute; top: 16px; right: 20px; font-size: 24px; color: var(--muted); cursor: pointer; background: none; border: none; }
+  .blk { margin-top: 20px; }
+  .blk h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin: 0 0 8px; }
+  .item { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 14px; align-items: baseline; }
+  .item:last-child { border-bottom: none; }
+  .chk { color: var(--on_track); }
+  .chk.no { color: var(--muted); }
+  .tag { font-size: 10px; padding: 1px 6px; border-radius: 6px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+  .tag.overdue { background: var(--blocked); color: #fff; border-color: transparent; font-weight: 600; }
+  .tag.soon { background: var(--at_risk); color: #fff; border-color: transparent; }
+  .q { color: var(--at_risk); }
+  .risk { color: var(--blocked); }
+  a.loc { color: var(--accent); text-decoration: none; font-size: 13px; }
+  a.loc:hover { text-decoration: underline; }
+  .logentry { font-size: 13px; color: var(--muted); padding: 4px 0; }
+  .logentry b { color: var(--text); font-weight: 500; }
+  .empty-note { color: var(--muted); font-size: 13px; font-style: italic; }
+  .act-note { font-size: 12px; color: var(--muted); padding: 2px 0 8px 22px; line-height: 1.5; }
+  .status-line { padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .status-line:last-child { border-bottom: none; }
+  .sl-task { font-size: 13px; color: var(--text); margin-bottom: 2px; }
+  .status-line .act-note { padding: 0; }
+  .blk.status h4 { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Project Portfolio</h1>
+      <div class="sub" id="sub"></div>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <h2 class="section">🎯 Focus for Today</h2>
+  <div id="focus-today"></div>
+
+  <h2 class="section">📆 Focus for This Week</h2>
+  <div id="focus-rest"></div>
+
+  <h2 class="section toggle" onclick="toggleDone()">✅ Done <span class="bl-count" id="doneWeekCount"></span> <span class="caret" id="doneCaret">▸</span></h2>
+  <div id="done-week" style="display:none"></div>
+
+  <h2 class="section toggle" onclick="toggleBacklog()">🗂️ Backlog <span class="bl-count" id="backlogCount"></span> <span class="caret" id="backlogCaret">▸</span></h2>
+  <div id="backlog" style="display:none"></div>
+
+  <h2 class="section">👥 Team availability</h2>
+  <div id="team"></div>
+
+  <h2 class="section">📇 Touch base <span class="bl-count" id="touchCount"></span></h2>
+  <div id="touch"></div>
+
+  <h2 class="section">🧑‍💻 Who's doing what (colleagues, by project)</h2>
+  <div id="assign"></div>
+
+  <h2 class="section">📦 All Projects</h2>
+  <div class="grid" id="grid"></div>
+</div>
+
+<input type="date" id="doneDatePicker" style="position:fixed;left:-9999px;top:-9999px;opacity:0;z-index:999;" />
+
+<div class="modal-bg" id="modalBg" onclick="if(event.target===this)closeModal()">
+  <div class="modal" style="position:relative">
+    <button class="close" onclick="closeModal()">&times;</button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+  const D = window.PM_DATA || { meta: {}, projects: [] };
+  // Derived from data.js's meta.owner (first name, so it matches short-form
+  // "owner" fields like a short first name against a full meta.owner like "Full Name").
+  // Falls back to 'Owner' so an empty/template data.js doesn't throw.
+  const ME = ((D.meta && D.meta.owner) || '').trim().split(/\s+/)[0] || 'Owner';
+  const HEALTH = { on_track:"On track", at_risk:"At risk", blocked:"Blocked", unknown:"Unknown" };
+  const STATUS = { active:"Active", exploring:"Exploring", paused:"Paused", done:"Done" };
+  const cvar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const healthColor = h => cvar('--'+(h||'unknown'));
+  const prioColor = p => cvar('--'+(p||'P3').toLowerCase());
+  const esc = s => (s==null?'':String(s)).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+  const fmtDate = d => d ? d : '—';
+  // Urgency is COMPUTED from the real clock, never asserted by hand.
+  const z2 = n => String(n).padStart(2,'0');
+  const isoOf = d => d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate());
+  const todayISO = () => isoOf(new Date());
+  const SOON_DAYS = 2; // due today .. +2 days = "soon"
+  function dueClass(due){
+    if(!due) return '';
+    const t = todayISO();
+    if(due < t) return 'overdue';
+    const s = new Date(); s.setDate(s.getDate()+SOON_DAYS);
+    return due <= isoOf(s) ? 'soon' : '';
+  }
+  const dueTag = due => due ? `<span class="tag ${dueClass(due)}">due ${esc(due)}</span>` : '';
+
+  function openActions(p){ return (p.nextActions||[]).filter(a=>!a.done); }
+
+  // ---- Copy-to-clipboard (for focus items) ----
+  const COPY_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+  const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+  // The plain-text a focus item copies as. Built from RAW (unescaped) values — the clipboard wants text, not HTML.
+  function buildCopyText(p, a){
+    const prio = effectivePriority(p, a);
+    let t = (prio ? '['+prio+'] ' : '') + p.name + ' — ' + a.title;
+    if (a.due) t += ' (due ' + a.due + ')';
+    t += ' · ~' + fmtEst(estMin(a));
+    return t;
+  }
+  // Prefer the async Clipboard API; fall back to execCommand for file:// contexts where it's unavailable/blocked.
+  function copyToClipboard(text){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(()=>true).catch(()=>legacyCopy(text));
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text){
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly','');
+      ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch(e){ return false; }
+  }
+  function copyFocusItem(btn, i){
+    const text = (window.__focusCopy||{})[i] || '';
+    if (!text) return;
+    copyToClipboard(text).then(ok => { if (ok) flashCopied(btn); });
+  }
+  function flashCopied(btn){
+    if (!btn) return;
+    btn.classList.add('copied');
+    btn.innerHTML = CHECK_SVG;
+    clearTimeout(btn.__t);
+    btn.__t = setTimeout(()=>{ btn.classList.remove('copied'); btn.innerHTML = COPY_SVG; }, 1200);
+  }
+
+  // ---- Summary stats ----
+  function renderStats(){
+    const ps = D.projects;
+    const active = ps.filter(p=>p.status==='active').length;
+    const atRisk = ps.filter(p=>p.health==='at_risk').length;
+    const blocked = ps.filter(p=>p.health==='blocked').length;
+    const openA = ps.reduce((n,p)=>n+openActions(p).length,0);
+    const explore = ps.filter(p=>p.status==='exploring').length;
+    const today0 = new Date(); today0.setHours(0,0,0,0);
+    const away = (D.team||[]).reduce((n,p)=>n+(p.away||[]).filter(a=>new Date(a.to+'T00:00:00')>=today0).length,0);
+    const t0 = todayISO();
+    const overdue = ps.reduce((n,p)=>n+openActions(p).filter(a=>a.due && a.due < t0).length,0);
+    const dueSoon = ps.reduce((n,p)=>n+openActions(p).filter(a=>a.due && a.due >= t0 && dueClass(a.due)==='soon').length,0);
+    const cells = [
+      {n:ps.length, l:'Projects'},
+      {n:active, l:'Active'},
+      {n:explore, l:'Exploring'},
+      {n:atRisk, l:'At risk', c:'warn'},
+      {n:blocked, l:'Blocked', c:'danger'},
+      {n:overdue, l:'Overdue', c:'danger'},
+      {n:dueSoon, l:'Due ≤2d', c:'warn'},
+      {n:openA, l:'Open actions'},
+      {n:away, l:'Away soon', c:'warn'},
+    ];
+    document.getElementById('stats').innerHTML = cells.map(c=>
+      `<div class="stat ${c.c||''}"><div class="n">${c.n}</div><div class="l">${c.l}</div></div>`).join('');
+    document.getElementById('sub').textContent =
+      `${D.meta.owner||''} · updated ${D.meta.updated||'?'}` +
+      (D.meta.weeklyCapacityHours ? ` · ~${D.meta.weeklyCapacityHours} hrs/wk` : '');
+  }
+
+  // Estimated task time (minutes): explicit a.estMinutes, else derived from effort S/M/L.
+  const EFFORT_MIN = { S: 15, M: 45, L: 120 };
+  function estMin(a){ return (typeof a.estMinutes === 'number') ? a.estMinutes : (EFFORT_MIN[a.effort] ?? 60); }
+  function fmtEst(m){ if (m == null) return '—'; if (m < 60) return m + 'm'; const h = Math.floor(m/60), mm = m % 60; return mm ? h + 'h' + mm + 'm' : h + 'h'; }
+
+  // ---- Focus item status + bucket placement (overlay, persisted server-side) ----
+  // EPHEMERAL working state layered on top of data.js — it never edits the source of
+  // truth. Each task key maps to { status?, bucket? }: status defaults to "todo";
+  // setting "in_progress" floats the item to the top of its panel under its own header.
+  // bucket defaults to whatever data.js says (today/focus flags) and is only set once
+  // The user explicitly moves a task via a dropdown — see bucketOf(). Keyed by project id +
+  // task title (stable across reorders; if a task title changes in data.js the overlay
+  // entry simply stops matching and the task falls back to data.js's own placement).
+  //
+  // Persistence: paint instantly from the localStorage cache, then hydrate from the
+  // local server (source of truth, survives a localStorage wipe) and reconcile. Every
+  // write updates the cache immediately and debounce-PUTs to the server; if the server
+  // is unreachable (not running) the dashboard just keeps working off localStorage.
+  const OVERLAY_KEY = 'pm.overlay.v1';
+  const STATUS_LABELS = { todo:'To Do', in_progress:'In Progress', in_review:'In Review', done:'Done' };
+  const STATUS_GROUP_ORDER  = ['in_progress','in_review','todo','done']; // display order of groups (active first)
+  const STATUS_SELECT_ORDER = ['todo','in_progress','in_review','done']; // reading order inside the dropdown
+  const BUCKET_LABELS = { today:'Today', week:'This Week', backlog:'Backlog', done:'Done', deleted:'Delete' };
+  const PRIORITY_ORDER = ['P0','P1','P2','P3'];
+  let overlayCache = null;
+  function loadOverlay(){
+    if (overlayCache) return overlayCache;
+    try { overlayCache = JSON.parse(localStorage.getItem(OVERLAY_KEY)) || {}; } catch(e){ overlayCache = {}; }
+    return overlayCache;
+  }
+  function saveOverlay(m){
+    overlayCache = m;
+    try { localStorage.setItem(OVERLAY_KEY, JSON.stringify(m)); } catch(e){}
+    schedulePush();
+  }
+  let pushTimer = null;
+  function schedulePush(){
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(pushOverlay, 400);
+  }
+  function pushOverlay(){
+    fetch('/api/state', { method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ overlay: overlayCache }) })
+      .catch(()=>{}); // no server running (e.g. opened as a plain file) — localStorage already has it
+  }
+  function hydrateFromServer(){
+    fetch('/api/state').then(r => r.ok ? r.json() : null).then(state => {
+      if (!state || typeof state.overlay !== 'object') return;
+      overlayCache = state.overlay;
+      try { localStorage.setItem(OVERLAY_KEY, JSON.stringify(overlayCache)); } catch(e){}
+      renderFocus(); renderBacklog(); renderDoneWeek();
+    }).catch(()=>{}); // no server running — keep whatever localStorage already painted
+  }
+  function focusTaskKey(p, a){ return (p.id||p.name) + '||' + a.title; }
+  // Effective bucket for a task: an explicit overlay override wins, else fall back to
+  // data.js's own focus/today flags. 'deleted' is a dashboard-side soft-delete — the task
+  // still exists in data.js until Claude removes it (see CLAUDE.md). Overlay-set buckets
+  // persist until the user moves the task again OR Claude changes focus/today for that task in
+  // data.js (see CLAUDE.md — Claude clears the matching overlay bucket whenever it edits
+  // focus/today, so a data.js edit always takes effect immediately instead of being
+  // silently overridden).
+  function bucketOf(p, a){
+    const ov = loadOverlay()[focusTaskKey(p,a)];
+    if (ov && ov.bucket) return ov.bucket;
+    return a.today ? 'today' : (a.focus ? 'week' : 'backlog');
+  }
+  // Effective priority for a task: an explicit overlay override wins, else data.js's own
+  // per-task priority, else the project's priority. Same override/reconcile relationship
+  // with data.js as bucketOf() above — see CLAUDE.md.
+  function effectivePriority(p, a){
+    const ov = loadOverlay()[focusTaskKey(p,a)];
+    return (ov && ov.priority) || a.priority || p.priority;
+  }
+  function setPriorityOverride(key, priority){
+    const m = loadOverlay();
+    m[key] = Object.assign({}, m[key], { priority });
+    saveOverlay(m);
+    renderFocus(); renderBacklog();
+  }
+  function prioritySelectHTML(i, current, handler){
+    const opts = PRIORITY_ORDER.map(pr => `<option value="${pr}"${pr===current?' selected':''}>${pr}</option>`).join('');
+    return `<select class="pill prio prio-sel" style="color:${prioColor(current)};border-color:${prioColor(current)}" title="Set priority" onclick="event.stopPropagation()" onchange="event.stopPropagation();${handler}(this,${i})">${opts}</select>`;
+  }
+  function onFocusPriorityChange(sel, i){
+    const meta = (window.__focusMeta||{})[i];
+    if (!meta) return;
+    setPriorityOverride(meta.key, sel.value);
+  }
+  function onBacklogPriorityChange(sel, i){
+    const meta = (window.__backlogMeta||{})[i];
+    if (!meta) return;
+    setPriorityOverride(meta.key, sel.value);
+  }
+  function moveTask(key, bucket){
+    const m = loadOverlay();
+    m[key] = Object.assign({}, m[key], { bucket });
+    saveOverlay(m);
+    renderFocus(); renderBacklog(); renderDoneWeek();
+  }
+  // Marking a backlog item "Done" from the dashboard can't know the real completion date,
+  // so it's captured explicitly (via promptDoneDate's date picker) and stored alongside the
+  // bucket override. Like the Today status "Done" group, this is a DASHBOARD-SIDE marker —
+  // it doesn't set data.js's done/doneDate itself; the Done panel's "copy pending" button
+  // hands the (task, date) pairs to Claude to close for real in data.js.
+  function moveTaskDone(key, dateStr){
+    if (!dateStr) return;
+    const m = loadOverlay();
+    m[key] = Object.assign({}, m[key], { bucket:'done', doneDate: dateStr });
+    saveOverlay(m);
+    renderFocus(); renderBacklog(); renderDoneWeek();
+  }
+  function hideDoneDatePicker(){
+    const inp = document.getElementById('doneDatePicker');
+    inp.style.left = '-9999px'; inp.style.top = '-9999px'; inp.style.opacity = '0';
+  }
+  function promptDoneDate(key, anchorEl){
+    const inp = document.getElementById('doneDatePicker');
+    const rect = anchorEl.getBoundingClientRect();
+    inp.style.left = rect.left + 'px';
+    inp.style.top = rect.bottom + 4 + 'px';
+    inp.style.opacity = '1';
+    inp.value = todayISO();
+    inp.onchange = () => { hideDoneDatePicker(); moveTaskDone(key, inp.value); };
+    inp.onblur = () => setTimeout(hideDoneDatePicker, 150);
+    inp.focus();
+    if (inp.showPicker) { try { inp.showPicker(); } catch(e){} }
+  }
+  function onFocusBucketChange(sel, i){
+    const meta = (window.__focusMeta||{})[i];
+    if (!meta || !sel.value) return;
+    moveTask(meta.key, sel.value);
+  }
+  function onBacklogBucketChange(sel, i){
+    const meta = (window.__backlogMeta||{})[i];
+    if (!meta || !sel.value) return;
+    if (sel.value === 'done') { promptDoneDate(meta.key, sel); sel.value = ''; return; }
+    if (sel.value === 'deleted') {
+      sel.value = '';
+      if (confirm(`Delete "${meta.title}" from the backlog?\n\nThis hides it from the dashboard right away; Claude removes it from data.js for good next session.`)) {
+        moveTask(meta.key, 'deleted');
+      }
+      return;
+    }
+    moveTask(meta.key, sel.value);
+  }
+  function moveSelectHTML(i, options, handler){
+    const opts = ['<option value="">Move to…</option>'].concat(
+      options.map(o => `<option value="${o}">${BUCKET_LABELS[o]}</option>`)
+    ).join('');
+    return `<select class="bucket-sel" title="Move to" onclick="event.stopPropagation()" onchange="event.stopPropagation();${handler}(this,${i})">${opts}</select>`;
+  }
+  function onFocusStatusChange(sel, i){
+    const meta = (window.__focusMeta||{})[i];
+    if (!meta) return;
+    const m = loadOverlay();
+    const entry = Object.assign({}, m[meta.key]);
+    if (sel.value === 'todo') delete entry.status; else entry.status = sel.value; // omit default to keep the store small
+    if (Object.keys(entry).length) m[meta.key] = entry; else delete m[meta.key];
+    saveOverlay(m);
+    renderFocus(); // re-group + re-sort so the item jumps to its status group
+  }
+  // Build the plain-text list the "Done" header's copy button puts on the clipboard —
+  // The user pastes it back so Claude can mark those tasks done in data.js (the durable record).
+  function buildDoneListText(items){
+    return 'Completed — please mark these done in data.js:\n' + items.map(({p,a}) => '- ' + buildCopyText(p, a)).join('\n');
+  }
+  function copyDoneList(elId, btn){
+    const text = (window.__doneLists||{})[elId] || '';
+    if (!text) return;
+    copyToClipboard(text).then(ok => { if (ok) flashCopied(btn); });
+  }
+
+  // ---- Focus: two tiers — "Today" = focus items pulled into today (today:true); "This Week" = the rest of the week's focus pool. Sorted by priority (P0 first), then shortest task-time, then due date; then grouped by browser-local status (In Progress floated to the top). ----
+  function renderFocus(){
+    const order = {P0:0,P1:1,P2:2,P3:3};
+    window.__focusCopy = {}; // index -> plain-text payload for the copy button
+    window.__focusMeta = {}; // index -> { key } for the status dropdown
+    window.__doneLists = {}; // panelId -> plain-text list of completed tasks (for the "copy done list" button)
+    const statusOf = (p,a) => { const ov = loadOverlay()[focusTaskKey(p,a)]; const s = ov && ov.status; return STATUS_LABELS[s] ? s : 'todo'; };
+    const rows = [];
+    D.projects.forEach(p => (p.nextActions||[]).forEach(a => {
+      if (!a.done && bucketOf(p,a) !== 'backlog') rows.push({p, a});
+    }));
+    const sortRows = arr => arr.sort((x,y)=>{
+      const pr = (order[effectivePriority(x.p,x.a)]??9) - (order[effectivePriority(y.p,y.a)]??9);
+      if (pr) return pr;
+      const tx = estMin(x.a), ty = estMin(y.a);        // tiebreak: shortest task time first
+      if (tx !== ty) return tx - ty;
+      const dx = x.a.due || '9999-12-31', dy = y.a.due || '9999-12-31';
+      return dx < dy ? -1 : dx > dy ? 1 : 0;
+    });
+    // Two tiers: "Today" = bucket:today; "This Week" = bucket:week (the rest of the week's focus pool).
+    const todayRows    = sortRows(rows.filter(({p,a}) => bucketOf(p,a) === 'today'));
+    const thisWeekRows = sortRows(rows.filter(({p,a}) => bucketOf(p,a) === 'week'));
+    let idx = 0; // continuous index across both lists so element IDs never collide
+    const rowHTML = ({p,a}, withStatus, moveOptions) => {
+      const i = idx++;
+      const st = statusOf(p,a);
+      const hasNote = a.note && a.note.trim();
+      window.__focusCopy[i] = buildCopyText(p, a);
+      window.__focusMeta[i] = { key: focusTaskKey(p,a) };
+      const opts = STATUS_SELECT_ORDER.map(s => `<option value="${s}"${s===st?' selected':''}>${STATUS_LABELS[s]}</option>`).join('');
+      const sel = withStatus ? `<select class="status-sel st-${st}" title="Set status" onclick="event.stopPropagation()" onchange="event.stopPropagation();onFocusStatusChange(this,${i})">${opts}</select>` : '';
+      const moveSel = moveOptions ? moveSelectHTML(i, moveOptions, 'onFocusBucketChange') : '';
+      const prioSel = prioritySelectHTML(i, effectivePriority(p,a), 'onFocusPriorityChange');
+      return `<div class="focus-item${withStatus && st==='done'?' is-done':''}">
+        <div class="focus-row${hasNote?' has-note':''}"${hasNote?` onclick="toggleFocusNote(${i})"`:''}>
+          <span class="dot" style="background:${healthColor(p.health)}"></span>
+          ${prioSel}
+          <span class="est">⏱ ${fmtEst(estMin(a))}</span>
+          <span class="proj">${esc(p.name)}</span>
+          <span class="task">${esc(a.title)} ${dueTag(a.due)}</span>
+          ${hasNote?`<span class="caret" id="caret-${i}">▸</span>`:''}
+          ${sel}
+          ${moveSel}
+          <button class="copy-btn" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="event.stopPropagation();copyFocusItem(this,${i})">${COPY_SVG}</button>
+        </div>
+        ${hasNote?`<div class="focus-note" id="note-${i}"><b>Status:</b> ${esc(a.note).replace(/\n/g,'<br>')}</div>`:''}
+      </div>`;
+    };
+    // Focus for Today = full status system (dropdowns + In Progress/To Do/Done grouping + coloured dividers).
+    // Focus for This Week = a plain pooled list (no status dropdowns, no grouping) — status lives only in Today.
+    const renderList = (arr, elId, emptyMsg, withStatus, moveOptions) => {
+      const el = document.getElementById(elId);
+      if (!arr.length){ el.className='focus empty'; el.textContent=emptyMsg; return; }
+      el.className='focus';
+      if (!withStatus){ el.innerHTML = arr.map(r => rowHTML(r, false, moveOptions)).join(''); return; }
+      const groups = STATUS_GROUP_ORDER
+        .map(s => ({ s, items: arr.filter(r => statusOf(r.p, r.a) === s) }))
+        .filter(g => g.items.length);
+      // Headers appear once >1 status is present; also force one for a lone "Done" group so its copy-list button has a home.
+      const showHeaders = groups.length >= 2 || (groups.length === 1 && groups[0].s === 'done');
+      const doneGroup = groups.find(g => g.s === 'done');
+      if (doneGroup) window.__doneLists[elId] = buildDoneListText(doneGroup.items);
+      el.innerHTML = groups.map(g => {
+        let hd = '';
+        if (showHeaders){
+          const copyBtn = g.s === 'done'
+            ? `<button class="copy-btn done-copy" title="Copy all completed tasks as a list (to paste back to Claude)" aria-label="Copy completed tasks as a list" onclick="event.stopPropagation();copyDoneList('${elId}',this)">${COPY_SVG}</button>`
+            : '';
+          hd = `<div class="focus-group-hd st-${g.s}"><span class="gdot"></span>${STATUS_LABELS[g.s]} <span class="gcount">${g.items.length}</span>${copyBtn}</div>`;
+        }
+        return hd + g.items.map(r => rowHTML(r, true, moveOptions)).join('');
+      }).join('');
+    };
+    renderList(todayRows, 'focus-today', 'Nothing pulled into today yet — pull items down from This Week.', true, ['week','backlog']);
+    renderList(thisWeekRows, 'focus-rest', 'Nothing pinned for this week yet.', false, ['today','backlog']);
+  }
+
+  // ---- Done: completed tasks (done + doneDate) grouped into Mon–Sun weeks, newest first ----
+  // Full history is kept — every week with completed tasks becomes a collapsible group.
+  // The current week is expanded by default; past weeks start collapsed. Week membership is
+  // DERIVED from each task's own doneDate (mondayOf), so it never drifts from the source date.
+  const DW_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function mondayOf(iso){
+    const d = new Date(iso+'T00:00:00');
+    d.setDate(d.getDate() - ((d.getDay()+6)%7));  // back up to Monday (0=Mon..6=Sun)
+    return isoOf(d);
+  }
+  function weekStartISO(){ return mondayOf(todayISO()); }   // current week's Monday
+  const fmtMD = iso => { const p = iso.split('-').map(Number); return DW_MONTHS[p[1]-1]+' '+p[2]; };
+  function weekLabel(mondayISO){
+    const [y,m,d] = mondayISO.split('-').map(Number);
+    const sunISO = isoOf(new Date(y, m-1, d+6));            // Sunday = Monday + 6
+    let label = fmtMD(mondayISO) + ' – ' + fmtMD(sunISO);
+    const curY = Number(todayISO().slice(0,4));             // show the year only for past-year weeks
+    if (y !== curY || Number(sunISO.slice(0,4)) !== curY) label += ', ' + sunISO.slice(0,4);
+    return label;
+  }
+  // A task counts as "done" here either because data.js says so (a.done + a.doneDate — the
+  // durable record) or because the user marked it Done from the Backlog dropdown, which only
+  // stores a dashboard-side overlay bucket + doneDate (see moveTaskDone) pending Claude
+  // closing it in data.js for real. Both render the same way; pending ones get a "pending"
+  // tag + a per-week copy button so the user can hand the list back to Claude.
+  function doneInfo(p, a){
+    if (a.done && a.doneDate) return { doneDate: a.doneDate, pending: false };
+    if (!a.done) {
+      const ov = loadOverlay()[focusTaskKey(p,a)];
+      if (ov && ov.bucket === 'done' && ov.doneDate) return { doneDate: ov.doneDate, pending: true };
+    }
+    return null;
+  }
+  function buildPendingDoneListText(items){
+    return 'Marked done from the dashboard — please confirm + set done:true/doneDate in data.js:\n' +
+      items.map(({p,a,doneDate}) => `- [${doneDate}] ` + buildCopyText(p, a)).join('\n');
+  }
+  function copyPendingDone(k, btn){
+    const text = (window.__pendingDoneLists||{})[k] || '';
+    if (!text) return;
+    copyToClipboard(text).then(ok => { if (ok) flashCopied(btn); });
+  }
+  // Which Done weeks the user has expanded — renderDoneWeek() rebuilds the whole panel's HTML
+  // on every change (e.g. after a move-to-Done), so this has to live outside the render
+  // function or every re-render would silently re-collapse whatever was open. Seeded with
+  // the newest week the first time there's anything to show; untouched after that.
+  const openDoneWeeks = new Set();
+  let doneWeeksSeeded = false;
+  function renderDoneWeek(){
+    const rows = [];
+    D.projects.forEach(p => (p.nextActions||[]).forEach(a => {
+      const info = doneInfo(p, a);
+      if (info) rows.push({p, a, doneDate: info.doneDate, pending: info.pending});
+    }));
+    window.__pendingDoneLists = {}; // week-key -> plain-text list of pending completions (for the copy button)
+    const el = document.getElementById('done-week');
+    document.getElementById('doneWeekCount').textContent = rows.length ? `(${rows.length})` : '';
+    if (!rows.length){ el.className='focus empty'; el.textContent='Nothing completed yet.'; return; }
+    el.className='';
+    // Bucket rows by the Monday of the week each task was completed in.
+    const weeks = {};
+    rows.forEach(r => { const k = mondayOf(r.doneDate); (weeks[k] = weeks[k] || []).push(r); });
+    const curWeek = weekStartISO();
+    const keys = Object.keys(weeks).sort().reverse();        // newest week first
+    if (!doneWeeksSeeded && keys.length) { openDoneWeeks.add(keys[0]); doneWeeksSeeded = true; }
+    el.innerHTML = keys.map(k => {
+      const items = weeks[k].sort((x,y)=> x.doneDate < y.doneDate ? 1 : x.doneDate > y.doneDate ? -1 : 0);
+      const isCur = (k === curWeek), open = openDoneWeeks.has(k);
+      const pending = items.filter(r => r.pending);
+      if (pending.length) window.__pendingDoneLists[k] = buildPendingDoneListText(pending);
+      const body = items.map(({p,a,doneDate,pending}) => `<div class="focus-item done-week-item">
+        <div class="focus-row">
+          <span class="dw-check" title="Done">✓</span>
+          <span class="dw-date">${esc(doneDate)}</span>
+          <span class="proj">${esc(p.name)}</span>
+          <span class="task">${esc(a.title)}</span>
+          ${pending?`<span class="tag" title="Marked done from the dashboard — not yet confirmed in data.js">pending</span>`:''}
+        </div>
+      </div>`).join('');
+      const copyBtn = pending.length
+        ? `<button class="copy-btn done-copy" title="Copy pending completions (to paste back to Claude)" aria-label="Copy pending completions" onclick="event.stopPropagation();copyPendingDone('${k}',this)">${COPY_SVG}</button>`
+        : '';
+      return `<div class="done-week-group">
+        <div class="dw-week-hd" onclick="toggleDoneWeek('${k}')">
+          <span class="caret" id="dw-caret-${k}">${open?'▾':'▸'}</span>
+          ${isCur?'<span class="dw-badge">This week</span>':''}
+          <span class="dw-week-label">${weekLabel(k)}</span>
+          <span class="bl-count">${items.length}</span>
+          ${copyBtn}
+        </div>
+        <div id="dw-items-${k}" class="dw-week-body" style="display:${open?'block':'none'}">${body}</div>
+      </div>`;
+    }).join('');
+  }
+  function toggleDoneWeek(key){
+    const n = document.getElementById('dw-items-'+key), c = document.getElementById('dw-caret-'+key);
+    if (!n) return;
+    const open = n.style.display === 'block';
+    if (open) openDoneWeeks.delete(key); else openDoneWeeks.add(key);
+    n.style.display = open ? 'none' : 'block';
+    if (c) c.textContent = open ? '▸' : '▾';
+  }
+  function toggleDone(){
+    const b = document.getElementById('done-week'), c = document.getElementById('doneCaret');
+    const open = b.style.display === 'block';
+    b.style.display = open ? 'none' : 'block';
+    if (c) c.textContent = open ? '▸' : '▾';
+  }
+
+  // ---- Cards ----
+  function renderGrid(){
+    const order = {P0:0,P1:1,P2:2,P3:3};
+    const ps = [...D.projects].sort((a,b)=>(order[a.priority]??9)-(order[b.priority]??9));
+    document.getElementById('grid').innerHTML = ps.map((p,i)=>{
+      const next = openActions(p)[0];
+      const idx = D.projects.indexOf(p);
+      return `
+      <div class="card" onclick="openModal(${idx})">
+        <div class="accent-bar" style="background:${healthColor(p.health)}"></div>
+        <div class="head">
+          <div>
+            <h3>${esc(p.name)}</h3>
+          </div>
+        </div>
+        <div class="one">${esc(p.oneLiner||'')}</div>
+        <div class="pills">
+          <span class="pill prio" style="color:${prioColor(p.priority)};border-color:${prioColor(p.priority)}">${esc(p.priority||'—')}</span>
+          <span class="pill health" style="background:${healthColor(p.health)}">${HEALTH[p.health]||'Unknown'}</span>
+          <span class="pill">${STATUS[p.status]||p.status}</span>
+          ${p.stage && p.stage!=='unknown' ? `<span class="pill">${esc(p.stage)}</span>`:''}
+        </div>
+        ${p.progress!=null ? `<div class="progress"><i style="width:${p.progress}%"></i></div>`:''}
+        <div class="next">
+          <div class="lbl">Next action</div>
+          <div class="t">${next?esc(next.title):'<span class="empty-note">none set</span>'}</div>
+        </div>
+        <div class="meta-line">
+          <span>${openActions(p).length} open${(p.people&&p.people.length)?` · ${p.people.length} ppl`:''}${(p.workstreams&&p.workstreams.length)?` · ${p.workstreams.length} streams`:''}</span>
+          <span>${p.lastTouched?('touched '+p.lastTouched):'not started'}</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- Modal ----
+  function openModal(i){
+    const p = D.projects[i];
+    const list = (arr, render, empty) => (arr&&arr.length)? arr.map(render).join('') : `<div class="empty-note">${empty}</div>`;
+    document.getElementById('modalContent').innerHTML = `
+      <div class="m-head">
+        <h2>${esc(p.name)}</h2>
+        <div class="pills" style="margin-top:8px;margin-bottom:0">
+          <span class="pill prio" style="color:${prioColor(p.priority)};border-color:${prioColor(p.priority)}">${esc(p.priority||'—')}</span>
+          <span class="pill health" style="background:${healthColor(p.health)}">${HEALTH[p.health]||'Unknown'}</span>
+          <span class="pill">${STATUS[p.status]||p.status}</span>
+          ${p.stage&&p.stage!=='unknown'?`<span class="pill">${esc(p.stage)}</span>`:''}
+          ${p.progress!=null?`<span class="pill">${p.progress}% done</span>`:''}
+        </div>
+        <div class="one" style="margin-top:10px;margin-bottom:0">${esc(p.oneLiner||'')}</div>
+      </div>
+      <div class="m-body">
+        ${(p.nextActions||[]).some(a=>a.note&&!a.done)?`<div class="blk status"><h4>Current status</h4>${p.nextActions.filter(a=>a.note&&!a.done).map(a=>`<div class="status-line"><div class="sl-task">${esc(a.title)}</div><div class="act-note">📝 ${esc(a.note).replace(/\n/g,'<br>')}</div></div>`).join('')}</div>`:''}
+        ${(p.people&&p.people.length)?`<div class="blk"><h4>Team</h4>${p.people.map(pe=>`<div class="item"><span style="flex:1"><span style="color:var(--text)">${esc(pe.name)}</span> <span style="color:var(--muted)">— ${esc(pe.role)}</span></span></div>`).join('')}</div>`:''}
+        ${(p.workstreams&&p.workstreams.length)?`<div class="blk"><h4>Workstreams</h4>${p.workstreams.map(w=>`<div class="item"><span class="dot" style="background:${w.status==='active'?'var(--on_track)':(w.status==='planning'?'var(--at_risk)':(w.status==='blocked'?'var(--blocked)':'var(--unknown)'))}"></span><span style="flex:1">${esc(w.name)}${w.note?` <span style="color:var(--muted)">— ${esc(w.note)}</span>`:''}</span>${w.owner?`<span class="tag">${esc(w.owner)}</span>`:''}</div>`).join('')}</div>`:''}
+        <div class="blk">
+          <h4>Next actions</h4>
+          ${list(p.nextActions, a=>`<div class="item"><span class="chk ${a.done?'':'no'}">${a.done?'✔':'○'}</span><span style="flex:1">${esc(a.title)}</span>${a.owner?`<span class="tag">${esc(a.owner)}</span>`:''}${dueTag(a.due)}<span class="tag">${esc(a.effort||'?')}</span>${a.focus?'<span class="tag">⭐ focus</span>':''}</div>`, 'No actions yet.')}
+        </div>
+        <div class="blk">
+          <h4>Milestones</h4>
+          ${list(p.milestones, m=>`<div class="item"><span class="chk ${m.done?'':'no'}">${m.done?'✔':'○'}</span><span style="flex:1">${esc(m.title)}</span>${m.target?`<span class="tag">${esc(m.target)}</span>`:''}</div>`, 'No milestones yet.')}
+        </div>
+        <div class="blk">
+          <h4>Open questions (I need from you)</h4>
+          ${list(p.openQuestions, q=>`<div class="item q">• ${esc(q)}</div>`, 'None.')}
+        </div>
+        <div class="blk">
+          <h4>Risks</h4>
+          ${list(p.risks, r=>`<div class="item risk">⚠ ${esc(r)}</div>`, 'None flagged.')}
+        </div>
+        <div class="blk">
+          <h4>Where it lives</h4>
+          ${list(p.locations, l=>`<div class="item"><a class="loc" href="${esc(l.path)}">${esc(l.label||l.path)}</a></div>`, 'No locations recorded.')}
+        </div>
+        <div class="blk">
+          <h4>Log</h4>
+          ${list((p.log||[]).slice().reverse(), e=>`<div class="logentry"><b>${esc(e.date)}</b> — ${esc(e.note)}</div>`, 'No history.')}
+        </div>
+      </div>`;
+    document.getElementById('modalBg').classList.add('open');
+  }
+  function closeModal(){ document.getElementById('modalBg').classList.remove('open'); }
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeModal(); });
+
+  // ---- Team availability ----
+  function renderTeam(){
+    const el = document.getElementById('team');
+    const today = new Date(); today.setHours(0,0,0,0);
+    const rows = [];
+    (D.team||[]).forEach(p => (p.away||[]).forEach(a => {
+      const from = new Date(a.from+'T00:00:00'), to = new Date(a.to+'T00:00:00');
+      if (to >= today) rows.push({ name:p.name, project:p.project, a, from, to });
+    }));
+    rows.sort((x,y)=>x.from-y.from);
+    if (!rows.length){ el.className='avail empty'; el.textContent='No upcoming away time logged. Tell me when someone is out and I will track it here.'; return; }
+    el.className='avail';
+    const typeColor = t => ({traveling:'var(--at_risk)', limited:'var(--at_risk)', ooo:'var(--blocked)', vacation:'var(--blocked)'}[t] || 'var(--unknown)');
+    const mon = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const fmt = d => mon[d.getMonth()]+' '+d.getDate();
+    const range = (f,t) => f.getTime()===t.getTime() ? fmt(f)
+      : (f.getMonth()===t.getMonth() ? mon[f.getMonth()]+' '+f.getDate()+'–'+t.getDate() : fmt(f)+' – '+fmt(t));
+    el.innerHTML = rows.map(r=>{
+      const now = r.from<=today && today<=r.to;
+      return `<div class="avail-row">
+        <span class="who">${esc(r.name)} <span>${esc(r.project||'')}</span></span>
+        <span class="badge" style="background:${typeColor(r.a.type)}">${esc(r.a.type)}</span>
+        <span class="when">${range(r.from,r.to)} · ${esc(r.a.availability||'')}${now?' <b style="color:var(--at_risk)">· now</b>':''}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ---- Who's doing what (colleagues = non-owner assignees) ----
+  function renderAssignments(){
+    const el = document.getElementById('assign');
+    const blocks = [];
+    D.projects.forEach(p => {
+      const map = {};
+      (p.workstreams||[]).forEach(w => { if (w.owner && w.owner!==ME){ (map[w.owner]=map[w.owner]||{ws:[],acts:[]}).ws.push(w); }});
+      (p.nextActions||[]).forEach(a => { if (!a.done && a.owner && a.owner!==ME){ (map[a.owner]=map[a.owner]||{ws:[],acts:[]}).acts.push(a); }});
+      const owners = Object.keys(map);
+      if (!owners.length) return;
+      const roleOf = n => { const m=(p.people||[]).find(x=>x.name===n); return m?m.role:''; };
+      const rows = owners.map(o=>`
+        <div class="assign-person">
+          <div class="ap-name">${esc(o)}${roleOf(o)?`<span>${esc(roleOf(o))}</span>`:''}</div>
+          <div class="ap-items">
+            ${map[o].ws.length?`<div>${map[o].ws.map(w=>`<span class="ws-pill">${esc(w.name)}</span>`).join('')}</div>`:''}
+            ${map[o].acts.map(a=>`<div class="ap-act">• ${esc(a.title)}${dueTag(a.due)}</div>`).join('')}
+          </div>
+        </div>`).join('');
+      blocks.push(`<div class="assign-proj"><div class="ap-proj-name"><span class="dot" style="background:${healthColor(p.health)}"></span>${esc(p.name)}</div>${rows}</div>`);
+    });
+    if (!blocks.length){ el.className='avail empty'; el.textContent='No colleague assignments yet — everything currently sits with you.'; return; }
+    el.className='';
+    el.innerHTML = blocks.join('');
+  }
+
+  function toggleFocusNote(i){
+    const n = document.getElementById('note-'+i), c = document.getElementById('caret-'+i);
+    if (!n) return;
+    const open = n.style.display === 'block';
+    n.style.display = open ? 'none' : 'block';
+    if (c) c.textContent = open ? '▸' : '▾';
+  }
+
+  // ---- Backlog (open actions NOT in Focus This Week) ----
+  // Which backlog project groups the user has expanded — renderBacklog() rebuilds the whole
+  // panel's HTML on every change (e.g. after a move-to-Done), so this has to live outside
+  // the render function or every re-render would silently re-collapse whatever was open.
+  const openBacklogProjects = new Set();
+  function renderBacklog(){
+    const order = {P0:0,P1:1,P2:2,P3:3};
+    const el = document.getElementById('backlog');
+    const ps = [...D.projects].sort((a,b)=>(order[a.priority]??9)-(order[b.priority]??9));
+    let total = 0;
+    let idx = 0; // index for the move-dropdown lookup map, continuous across all projects
+    window.__backlogMeta = {}; // index -> { key } for the move dropdown
+    const blocks = [];
+    ps.forEach(p => {
+      const items = (p.nextActions||[]).filter(a=>!a.done && bucketOf(p,a) === 'backlog');
+      if (!items.length) return;
+      total += items.length;
+      items.sort((x,y)=>{
+        const pr = (order[effectivePriority(p,x)]??9) - (order[effectivePriority(p,y)]??9);
+        if (pr) return pr;
+        const dx = x.due||'9999-12-31', dy = y.due||'9999-12-31';
+        return dx<dy?-1:dx>dy?1:0;
+      });
+      const rows = items.map(a=>{
+        const i = idx++;
+        window.__backlogMeta[i] = { key: focusTaskKey(p,a), title: a.title };
+        const moveSel = moveSelectHTML(i, ['week','today','done','deleted'], 'onBacklogBucketChange');
+        const prioSel = prioritySelectHTML(i, effectivePriority(p,a), 'onBacklogPriorityChange');
+        return `<div class="bl-item">${prioSel}<span class="bl-task">${esc(a.title)}</span>${(a.owner&&a.owner!==ME)?`<span class="tag">${esc(a.owner)}</span>`:''}${dueTag(a.due)}<span class="tag">${esc(a.effort||'?')}</span>${moveSel}</div>`;
+      }).join('');
+      const isOpen = openBacklogProjects.has(p.id);
+      blocks.push(`<div class="backlog-proj"><div class="bl-proj-name" onclick="toggleBacklogProj('${p.id}')"><span class="dot" style="background:${healthColor(p.health)}"></span>${esc(p.name)} <span class="bl-count">${items.length}</span><span class="caret" id="bl-caret-${p.id}" style="margin-left:auto">${isOpen?'▾':'▸'}</span></div><div id="bl-items-${p.id}" style="display:${isOpen?'block':'none'}">${rows}</div></div>`);
+    });
+    document.getElementById('backlogCount').textContent = '('+total+')';
+    el.innerHTML = blocks.length ? blocks.join('') : '<div class="avail empty" style="display:block">No backlog — every open task is in Focus This Week.</div>';
+  }
+  function toggleBacklog(){
+    const b = document.getElementById('backlog'), c = document.getElementById('backlogCaret');
+    const open = b.style.display === 'block';
+    b.style.display = open ? 'none' : 'block';
+    if (c) c.textContent = open ? '▸' : '▾';
+  }
+  function toggleBacklogProj(id){
+    const n = document.getElementById('bl-items-'+id), c = document.getElementById('bl-caret-'+id);
+    if (!n) return;
+    const open = n.style.display === 'block';
+    if (open) openBacklogProjects.delete(id); else openBacklogProjects.add(id);
+    n.style.display = open ? 'none' : 'block';
+    if (c) c.textContent = open ? '▸' : '▾';
+  }
+
+  // ---- Touch base (contacts to circle back with; default 3-month cadence) ----
+  // touchBase is the stored date if set, else computed as `added` + 3 months.
+  const TOUCH_MONTHS = 3;
+  function addMonths(iso, n){
+    const [y,m,d] = iso.split('-').map(Number);
+    const dt = new Date(y, (m-1)+n, d);
+    if (dt.getDate() < d) dt.setDate(0); // clamp e.g. adding months onto the 31st
+    return isoOf(dt);
+  }
+  function touchDate(c){
+    if (c.touchBase) return c.touchBase;
+    if (c.added) return addMonths(c.added, TOUCH_MONTHS);
+    return null;
+  }
+  function daysUntil(iso){
+    if (!iso) return null;
+    const t = new Date(todayISO()+'T00:00:00'), d = new Date(iso+'T00:00:00');
+    return Math.round((d - t) / 86400000);
+  }
+  function relWhen(days){
+    if (days == null) return '';
+    if (days < 0)  return `overdue ${-days}d`;
+    if (days === 0) return 'today';
+    if (days === 1) return 'tomorrow';
+    if (days < 14) return `in ${days}d`;
+    if (days < 60) return `in ${Math.round(days/7)}w`;
+    return `in ${Math.round(days/30)}mo`;
+  }
+  function renderContacts(){
+    const el = document.getElementById('touch');
+    const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const fmt = iso => { const [y,m,d]=iso.split('-').map(Number); return `${MON[m-1]} ${d}, ${y}`; };
+    const rows = (D.contacts||[]).filter(c => !c.done).map(c => ({ c, due: touchDate(c) }));
+    rows.sort((a,b)=>{ const x=a.due||'9999-12-31', y=b.due||'9999-12-31'; return x<y?-1:x>y?1:0; });
+    const t0 = todayISO();
+    const dueNow = rows.filter(r => r.due && r.due <= t0).length;
+    document.getElementById('touchCount').textContent = dueNow ? `(${dueNow} due)` : '';
+    if (!rows.length){ el.className='avail empty'; el.textContent='No follow-ups tracked yet. Tell me who to circle back with and I’ll remind you (default: in 3 months).'; return; }
+    el.className='avail';
+    el.innerHTML = rows.map(({c,due})=>{
+      const days = daysUntil(due);
+      const cls = days==null ? '' : (days < 0 ? 'overdue' : (days <= 14 ? 'soon' : ''));
+      const bits = [];
+      if (c.context) bits.push(esc(c.context));
+      if (c.email)   bits.push(`<a class="loc" href="mailto:${esc(c.email)}">${esc(c.email)}</a>`);
+      const when = due ? `${fmt(due)} · ${esc(relWhen(days))}` : 'no date set';
+      return `<div class="avail-row">
+        <span class="who">${esc(c.name)}</span>
+        <span class="when">${bits.join(' · ')}</span>
+        <span class="tag ${cls}">${when}</span>
+      </div>`;
+    }).join('');
+  }
+
+  renderStats(); renderFocus(); renderDoneWeek(); renderBacklog(); renderTeam(); renderContacts(); renderAssignments(); renderGrid();
+  hydrateFromServer(); // reconcile the overlay against the local server, if running (re-renders focus/backlog on success)
+</script>
+</body>
+</html>
