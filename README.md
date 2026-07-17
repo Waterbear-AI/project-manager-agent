@@ -1,115 +1,139 @@
 # Project Manager Agent
 
-A local, zero-dependency AI project manager: Claude reads and writes a plain `data.js`
-file that a small local dashboard renders. There's no cloud service, no account, and no
-telemetry — the server only ever binds to `127.0.0.1`, and your portfolio data never
-leaves your machine unless you choose to push it somewhere.
+<!-- version:start -->`v1.0.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
+
+## The problem
+
+AI has made it normal for one person to run a whole stack of projects at once. Steps
+that used to need a team, an agent can now take on directly. The strain just moves
+somewhere new: doing the work gets easier, and staying on top of all of it gets harder.
+
+Run four or five things at the same time and their status scatters. Some of it is in
+your head. Some sits in a notebook, or a doc you last opened a week ago, or three
+separate tools you're each half-updating. What's stalled? What's due Friday? What did
+you tell that client you'd send? Keeping all of it current is a real job on its own,
+and a dull one. Dull, repetitive upkeep happens to be something an agent is good at.
+
+That upkeep is the job this hands off. Your agent logs the updates, watches deadlines,
+re-sorts priorities as things shift, and keeps a written record you can rely on. Your
+attention goes back to the part only you can do: deciding what happens next.
+
+## How you use it
+
+Using it is a loop between you, your agent, and the dashboard.
+
+![Diagram of the two-step loop. Step 1, tell your agent: describe what you're working on, paste meeting notes, or type "add a task to Project X," and it files everything and builds your dashboard. Step 2, review and shape the board: open the dashboard in your browser to see what's next, change a task's status or priority and move tasks between your lists right there, and ask your agent for bigger edits. A repeat symbol in the middle shows that you keep running the loop as work moves and new things come in.](docs/how-you-use-it.svg)
+
+**1. Tell your agent what you're working on.** Open a session with your agent (Claude,
+Codex, whatever you use) and talk to it like you would a person. List your projects,
+paste the notes from a meeting, or say something as small as "add a task to Project X
+that does Y." It sorts out the details and builds your dashboard for you: projects,
+priorities, deadlines, what's next.
+
+![A simulated agent conversation in a coding-agent desktop app. The user types a plain-language update after a client meeting: the CSV import bug is blocking a demo, a saved-filters request is not urgent, and an invoice is owed today. The agent edits data.js, runs the validator, then replies with what it filed (the import bug as P0 due Wednesday, saved filters as a P2 in the backlog, the invoice due today), flags an assumption about the due date, and recommends what to do first. The user corrects the demo date and the agent updates data.js again. Simulated illustration with sample data.](docs/screenshot-conversation.png)
+
+**2. Review the dashboard and shape it.** Open it in your browser to see where
+everything stands, then act on it directly. The board is interactive. Right there in
+the browser you can:
+
+- move a task's progress from To Do to In Progress to In Review to Done,
+- change a task's priority (anywhere from P0 to P3),
+- move a task between your Backlog, This Week, and Today lists,
+- open the Backlog to see everything parked and pull items forward when you're ready,
+- click any project card to open its full context: workstreams, milestones, risks,
+  open questions, and the running log of what's happened.
+
+For anything bigger, like new tasks, a status you'd rather describe in a sentence, or
+re-ranking work across projects, just ask your agent.
+
+**Then keep the loop going.** As work moves and new things land, you drop back to step 1
+and tell your agent. It updates the board, you review and adjust, and round it goes. You
+have a conversation and the dashboard stays current, so you never keep a board up to date
+by hand.
+
+## What it looks like
+
+The dashboard opens with your whole portfolio at a glance: a stat strip up top, then
+Focus for Today and Focus for This Week. Each task carries its priority, a time
+estimate, and dropdowns to set its status or move it to another list.
+
+![The Project Manager dashboard, showing a stat strip (projects, active, at risk, overdue, open actions) above a Focus for Today list grouped into In Progress, In Review, and To Do, and a Focus for This Week list below. Each row shows a priority badge, a time estimate, the project name, the task, and status and move-to dropdowns. Sample data for a solo product builder named Alex Rivera.](docs/screenshot-dashboard.png)
+
+Further down, an All Projects grid gives you one card per project: its priority, health,
+progress bar, and next action at a glance.
+
+![An All Projects grid of five project cards (Beacon, Harbor CRM, Atlas Docs, Signal Newsletter, and Grove). Each card shows the project name, a one-line summary, a priority badge, a health badge such as On track or At risk, a progress bar, the next action, and a footer with open-action and people counts and the date it was last touched.](docs/screenshot-projects.png)
+
+Click any project card and its full context opens in a panel: the current status, the
+team, workstreams, every next action, and the milestones.
+
+![A project detail panel for a sample app called Beacon, opened over the dashboard. It shows the project's status badges, one-line summary, current status notes, team members and their roles, workstreams, a list of next actions with owners and due dates, and milestones.](docs/screenshot-project.png)
 
 ## Quickstart
 
-Open a **new Claude Code session in an empty folder** and paste this:
+Open your coding agent (Claude Code, Codex, or similar), start a new session in an
+empty folder, and paste this:
 
 ```
-Clone https://github.com/Waterbear-AI/project-manager-agent into the current
-directory (use a subfolder if the current directory isn't empty — your call).
-Then run `npm start` to launch the local dashboard server in the background,
-confirm it actually came up (check server.log / hit the server, don't just
-assume), and tell me to open http://127.0.0.1:4318/ in my browser.
+Set up the Project Manager Agent in this folder (use a new subfolder if this one
+isn't empty; your call). Download it as a zip rather than cloning, so no git
+history comes attached. Fetch
+https://github.com/Waterbear-AI/project-manager-agent/archive/refs/heads/main.zip,
+unpack it, and move the files into place (the zip expands into a
+project-manager-agent-main/ folder, so flatten that until the files sit directly in
+the working folder), then delete the zip. Then run `npm start` to launch the local
+dashboard in the background, confirm it's actually up and running, and tell me to
+open http://127.0.0.1:4318/ in my browser.
 ```
 
-Claude will pull the repo, start the server, verify it's serving, and hand you the
-URL. Open it — you'll see an empty dashboard with one fake "Example Project" in it.
+Your agent handles setup and gives you a link. Open it in your browser and there's your
+dashboard. You're left with a plain folder and no git history, so nothing is tracked or
+pushed anywhere unless you decide to set that up.
 
 ## What happens next
 
-Stay in that same terminal session and just talk to Claude. On first launch, it
-notices the portfolio is still the empty template and runs a short interview: what are
-your projects, roughly how many hours a week you want this to cover, how you want to
-be identified, and what kind of check-in rhythm you want. It uses your answers to
-populate `data.js` for real and delete the example project.
+The first time you run it, your agent notices the workspace is empty and asks a few
+quick questions: what projects you're running, how much time a week you want to give
+them, what to call you, and how often you'd like to check in. Answer however you'd say
+it out loud; a sentence each is plenty. After that you're into the loop above: review
+the dashboard and adjust it as you work, and message your agent whenever something
+changes.
 
-After that, this is the whole workflow: talk to Claude. Paste a status update, point it
-at a repo or a doc, tell it a deadline changed, ask "what should I work on?" — Claude
-files everything into `data.js`, re-prioritizes, and keeps a running `journal.md` so
-nothing falls through the cracks.
+## A note on privacy
 
-The dashboard itself is **read-only-ish**: its status/bucket/priority dropdowns write
-to a small overlay file (`pm-overlay-state.json`), never to `data.js` directly. Claude
-reconciles that overlay back into `data.js` during your next session — see `CLAUDE.md`
-for exactly how.
+This project lives on GitHub as a public template, free for anyone to copy. You download
+it as a plain zip instead of cloning it, so your copy keeps no link back to the public
+repo. Everything you tell your agent stays in a few files inside your own folder and
+syncs nowhere by default. The one thing to avoid is publishing your filled-in copy
+somewhere public.
 
-> **Before you fill this in with real project data:** this repo is public. Your
-> filled-in `data.js`, `journal.md`, `MEMORY.md`, and `pm-overlay-state.json` will
-> contain private information — client names, deadlines, business details. Claude will
-> flag this during onboarding and help you either move to a private repo or exclude
-> those files from what gets pushed, but don't push your fork's history to a public
-> remote without doing one of those first.
+Want a backup, or the same portfolio on two machines? Set up a private git repo of your
+own. It's entirely optional, and the tool runs fine without one.
 
 ## Requirements
 
-- Node.js >= 18
-- git
-- A Claude Code session (or another agent capable of reading/editing local files and
-  running shell commands — the workflow doesn't depend on anything Claude-Code-specific
-  beyond the `.claude/` hook described below)
+- **A coding agent.** Claude Code and Codex both work. Anything similar that can read and
+  edit local files and run shell commands should be fine too.
+- **Node.js** on your machine, to run the local dashboard server. Not sure whether you
+  have it? Run the Quickstart anyway and your agent will tell you what's missing.
+- **git** is optional. You only need it if you later decide to keep your own private
+  version history (see the privacy note above). The tool runs fine without it.
 
-## Architecture
+## Platform support
 
-```
-data.js  (truth, Claude-authored)
-   │
-   ├──▶ dashboard.html  (view — renders data.js, read-only except the overlay)
-   │
-   └──▶ server.js  (serves dashboard.html + data.js; persists the overlay)
-              │
-              ▼
-      pm-overlay-state.json  (ephemeral UI state: status/bucket/priority
-                               overrides from dashboard dropdowns)
-```
+This was built and tested only on macOS. Nothing here has been run on Linux or Windows
+yet. The server is plain Node.js with no dependencies and the dashboard is a static HTML
+page, so both should be fine cross-platform, but that's an expectation, not something
+that's been verified. If you do run it elsewhere, the most likely rough edge is the
+shell scripts (`start.sh` and `stop.sh`), which assume a bash-like shell; on Windows
+you'd want WSL or Git Bash, or you can start the server directly with `node server.js`.
+If you try it on another platform, a note about how it went is welcome.
 
-- **`data.js`** is the single source of truth — a schema-documented `window.PM_DATA`
-  object that Claude reads and edits as your source of truth.
-- **`dashboard.html`** is a static viewer. It renders `data.js` and lets you nudge a
-  task's status/bucket/priority from the browser, but never writes back to `data.js`.
-- **`server.js`** is a ~300-line, dependency-free Node HTTP server. It serves the
-  dashboard and `data.js`, and exposes `GET`/`PUT /api/state` so the dashboard can
-  persist the overlay. Binds to `127.0.0.1` only, by design — there is no auth because
-  there is no network exposure.
-- **`pm-overlay-state.json`** holds only the overlay (per-task status/bucket/priority
-  overrides). It's small, git-trackable, and gets reconciled into `data.js` by Claude —
-  see the "overlay-override rule" in `CLAUDE.md`.
+## Curious how it works under the hood?
 
-Supporting pieces: `start.sh`/`stop.sh`/`package.json` (background the server with
-`node --watch`, so it restarts itself when `server.js` changes), `tools/validate-data.js`
-(schema/integrity check — run before every commit), and `.claude/settings.json` (a
-`SessionStart` hook that stamps today's date into context, so Claude never has to guess
-"today" from a stale file).
-
-## Why not just use Notion / Linear / a spreadsheet?
-
-Those tools are all fine boards — they just don't do the filing for you. This is the
-opposite bet: you talk in unstructured sentences (status updates, links, "I'm stuck on
-X"), and Claude does the synthesis work — updating priorities, health, next actions,
-and a durable journal — so you never touch a form or maintain a board yourself. The
-dashboard is a rendering of that work, not a thing you maintain in parallel.
-
-## What's in here
-
-| File | What it is |
-|------|------------|
-| `data.js` | Source of truth for your portfolio (schema documented at the top of the file) |
-| `dashboard.html` | The dashboard you open in a browser |
-| `server.js` | Local server: serves the dashboard + persists the overlay |
-| `start.sh` / `stop.sh` / `package.json` | `npm start` / `npm stop` / `npm run logs` |
-| `pm-overlay-state.json` | Ephemeral dashboard UI state (status/bucket/priority overrides) |
-| `CLAUDE.md` | Claude's operating manual — read this to see exactly how it behaves |
-| `MEMORY.md` | Durable cross-project facts & preferences Claude accumulates over time |
-| `journal.md` | Append-only session log |
-| `cadence.md` | Explains the plan/pulse/review check-in rhythm and theme-day concept |
-| `tools/validate-data.js` | Integrity check for `data.js` — run before committing |
-| `.claude/settings.json` | SessionStart hook that injects today's date |
-| `.claude/launch.json` | Dev-server launch config (for editor preview tooling) |
+See [HOW_IT_WORKS.md](HOW_IT_WORKS.md) for the architecture, the files involved, and why
+it's built the way it is.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

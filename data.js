@@ -2,7 +2,7 @@
  * PROJECT MANAGER — SOURCE OF TRUTH
  * -----------------------------------------------------------------------------
  * This file is the single source of truth for your project portfolio.
- * The dashboard (dashboard.html) reads this object and renders it. Claude
+ * The dashboard (dashboard.html) reads this object and renders it. Your agent
  * (the project manager) reads + edits this file as new information comes in.
  *
  * Loaded into the browser as a global: window.PM_DATA

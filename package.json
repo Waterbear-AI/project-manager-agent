@@ -10,6 +10,8 @@
     "start": "./start.sh",
     "stop": "./stop.sh",
     "logs": "tail -n 50 -f server.log",
-    "validate": "node tools/validate-data.js"
+    "validate": "node tools/validate-data.js",
+    "package": "./tools/package.sh",
+    "version:sync": "node tools/sync-version.js"
   }
 }

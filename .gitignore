@@ -15,3 +15,6 @@ scratch/
 # server.js runtime state (background pid + logs — not the git-tracked overlay/data files)
 server.log
 server.pid
+
+# Build artifact from `npm run package`
+project-manager-agent.zip

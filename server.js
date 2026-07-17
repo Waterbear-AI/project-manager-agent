@@ -17,7 +17,7 @@
  *   - Debounced git commit of pm-overlay-state.json ONLY (never other files),
  *     no push. Disable with PM_NO_COMMIT=1.
  *
- * The overlay never touches data.js — that file stays Claude-authored (the
+ * The overlay never touches data.js — that file stays agent-authored (the
  * project-manager's source of truth). This server only reads/writes the
  * ephemeral bucket/status overlay layered on top of it.
  *
@@ -166,12 +166,25 @@ function git(args) {
   });
 }
 
+// Cache whether ROOT is inside a git work tree. The default end-user setup is a zip
+// download with no .git, where overlay auto-commit should quietly do nothing rather
+// than log a failed `git commit` after every dropdown click.
+let gitRepoOk = null;
+async function inGitRepo() {
+  if (gitRepoOk !== null) return gitRepoOk;
+  const res = await git(['rev-parse', '--is-inside-work-tree']);
+  gitRepoOk = res.code === 0 && res.stdout.trim() === 'true';
+  if (!gitRepoOk) log('not a git repo — overlay auto-commit disabled (state still saved to disk)');
+  return gitRepoOk;
+}
+
 async function commitNow() {
   const rel = path.relative(ROOT, STATE_FILE);
   if (rel.startsWith('..') || path.isAbsolute(rel)) {
     log('skip commit: state file is outside the repo');
     return;
   }
+  if (!(await inGitRepo())) return;
   try {
     await git(['add', '--', rel]);
     const staged = await git(['diff', '--cached', '--quiet', '--', rel]);
@@ -303,7 +316,7 @@ function handler(req, res) {
 function main() {
   const server = http.createServer(handler);
   server.listen(PORT, HOST, () => {
-    log(`serving http://${HOST}:${PORT}/  (state: ${path.relative(ROOT, STATE_FILE) || STATE_FILE}${NO_COMMIT ? ', commits off' : ', auto-commit on'})`);
+    log(`serving http://${HOST}:${PORT}/  (state: ${path.relative(ROOT, STATE_FILE) || STATE_FILE}${NO_COMMIT ? ', commits off' : ', auto-commit on if git repo'})`);
   });
 
   let shuttingDown = false;

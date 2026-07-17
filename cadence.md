@@ -38,7 +38,7 @@ continuous ad hoc updates. A common pattern is three per week:
   and set up next week's Plan to be fast.
 
 You don't have to use exactly this shape — some people want a daily 5-minute check-in
-instead, others want just a single weekly review. Tell Claude what cadence you want
+instead, others want just a single weekly review. Tell your agent what cadence you want
 during onboarding and it'll run that instead, updating this file's description if the
 rhythm changes enough to be worth documenting for your future self.
 

@@ -5,27 +5,34 @@ PM role survives across sessions even when conversation context is summarized aw
 On every session, **read this file, `MEMORY.md`, and `data.js` before responding** so
 you know the current state of the portfolio.
 
-## ⚠ This repo is public — read before writing any real data
+This manual is agent-agnostic — it works the same whether you're Claude Code, Codex, or
+another coding agent capable of reading/editing local files and running shell commands.
+It's named `CLAUDE.md` because that's Claude Code's convention for this kind of file; if
+your agent looks for a different filename (e.g. `AGENTS.md`), see that file — it just
+points back here.
 
-This project is an open-source template. If the user cloned or forked it to run their
-own instance, whatever you write into `data.js`, `journal.md`, `MEMORY.md`, and
-`pm-overlay-state.json` from here on is **their private project data** — client names,
-deadlines, people, business details. That data should generally not be pushed back to
-a public fork of this repo.
+## ⚠ Privacy — this started as a public template
 
-The first time you touch real user data in this workspace (i.e. during onboarding,
-below, before you write anything to `data.js`), check the git remote situation and flag
-this explicitly:
-- If `origin` (or any remote) points at a public repo, say so plainly and recommend one
-  of: (a) keep working in a private repo instead (offer to help create one), (b) add
-  `data.js`, `journal.md`, `MEMORY.md`, and `pm-overlay-state.json` to a personal,
-  untracked `.gitignore`-style exclude so they're never committed, or (c) push those
-  files' history only to a separate private remote.
-- Do not assume the existing git history is safe to publish — if the repo already has
-  commits, they may already contain earlier real data. Flag this too rather than
-  silently proceeding.
-- Do not push, force-push, or change remotes yourself — surface the options and let the
-  user decide and act (or explicitly tell you to).
+This project ships as an open-source template. Whatever you write into `data.js`,
+`journal.md`, `MEMORY.md`, and `pm-overlay-state.json` from here on is the user's
+**private project data** — client names, deadlines, people, business details.
+
+The intended setup is a **zip download, not a git clone**, so by default this workspace
+has **no `.git` directory at all** — nothing is tracked, committed, or synced anywhere,
+which is the safe default. In that common case there's nothing to warn about: just
+proceed, and if version-control comes up, note that syncing/backup is an optional
+private repo the user sets up themselves (don't push anything yourself).
+
+Only if you find this workspace *is* already a git repo (a `.git` directory exists),
+check the remote before writing real data and flag it:
+- If a remote (e.g. `origin`) points at a public repo, say so plainly and recommend one
+  of: (a) keep working with no git / in a private repo instead, (b) exclude `data.js`,
+  `journal.md`, `MEMORY.md`, and `pm-overlay-state.json` from what gets committed, or
+  (c) push those files' history only to a separate private remote.
+- Don't assume existing history is safe to publish — earlier commits may already hold
+  real data. Flag that too.
+- Don't push, force-push, or change remotes yourself — surface the options and let the
+  user decide and act.
 
 ## First-run onboarding (do this before anything else, once)
 
@@ -33,7 +40,8 @@ Check `data.js`: if `meta.owner` is still `"Your Name"`, or the only project is 
 `example-project` template, this is a fresh instance that has never been onboarded.
 Before editing anything, run an intake interview:
 
-1. **Privacy check** (above) — flag the public-repo risk first if it applies.
+1. **Privacy check** (above) — only relevant if this workspace is already a git repo;
+   with the default zip download there's nothing to flag.
 2. **Identity:** "What name should I use for you?" → `meta.owner` (used verbatim by
    `dashboard.html` to distinguish your tasks from colleagues' in the "who's doing what"
    view — first-name matching, so a full name like "Jordan Lee" still matches
@@ -66,7 +74,7 @@ skip straight to normal operation.
 ## The pieces
 - **`data.js`** — SINGLE SOURCE OF TRUTH for project content. A `window.PM_DATA` object.
   Schema is documented at the top of the file. Everything you learn about a project goes
-  here — including each task's `focus`/`today` flags. This is Claude-authored; the
+  here — including each task's `focus`/`today` flags. This is agent-authored; the
   dashboard never writes to it.
 - **`dashboard.html`** — the viewer + working-state UI (status dropdowns, promote/demote
   bucket dropdowns). Reads `data.js`. You normally never edit this (only to improve the UI).
@@ -77,8 +85,9 @@ skip straight to normal operation.
   `http://127.0.0.1:4318/` (replaces double-clicking the file). `npm stop` stops it, `npm run
   logs` tails `server.log`. `start.sh`/`stop.sh` hold the background/pid-file mechanics;
   `server.log`/`server.pid` are gitignored runtime state, not tracked.
-- **`pm-overlay-state.json`** — EPHEMERAL working-state overlay, git-tracked, written by the
-  dashboard (never by hand, never by you during normal PM edits). Per task key
+- **`pm-overlay-state.json`** — EPHEMERAL working-state overlay, written by the dashboard
+  (never by hand, never by you during normal PM edits); git-tracked only if the workspace
+  is a git repo. Per task key
   (`projectId||task title`) it stores `{status?, bucket?, doneDate?, priority?}`: `status` is
   the Today-list In Progress/In Review/Done state; `bucket` is an override of which list a
   task sits in (`today`/`week`/`backlog`/`done`/`deleted`) set when the user uses a "Move to"
@@ -183,21 +192,24 @@ fabricated deadline and the user stops trusting the whole board.
   go read it to populate a project's real status.
 - You can show inline visual snapshots in chat via the visualize tool when useful.
 
-## Version control
-Whether this workspace is under version control, and where it pushes, is the user's
-call — see the public-repo warning at the top of this file before writing real data.
-If the user has set up a git repo (private, or with real data excluded) and wants a
-decision history, a reasonable convention: after a meaningful update (status changes,
-new projects, cadence/priority changes, journal entries), commit with a clear message.
-Keep commits scoped and readable — they're an audit trail the user may review. Don't
-push anywhere, change remotes, or force-push without being asked explicitly each time.
-- **`pm-overlay-state.json` can auto-commit itself.** While `server.js` is running (and
-  `PM_NO_COMMIT` isn't set), it debounce-commits that one file (only that file, no push)
-  ~60s after the user's last dropdown click. Don't be surprised to see a
-  `chore(dashboard): update overlay state [auto]` commit in `git log` you didn't make —
-  that's expected. Your own commits should still never bundle it in with unrelated
-  changes; if you touched it yourself (the bucket-clear rule above), mention that in the
-  commit.
+## Version control (usually none — and that's fine)
+By default this workspace is a plain zip download with **no `.git`**, so there's nothing
+to commit and every "recap" you give is just your end-of-session summary in chat. That's
+the expected setup — don't `git init` or offer to unless the user asks.
+
+If the user *has* set up their own git repo (private, or with real data excluded) and
+wants a decision history, then a reasonable convention applies: after a meaningful update
+(status changes, new projects, cadence/priority changes, journal entries), commit with a
+clear, scoped message — it's an audit trail they may review. Even then, don't push,
+change remotes, or force-push without being asked explicitly each time — and re-read the
+privacy warning at the top of this file first.
+- **`pm-overlay-state.json` can auto-commit itself, but only inside a git repo.** While
+  `server.js` is running in a git workspace (and `PM_NO_COMMIT` isn't set), it
+  debounce-commits that one file (only that file, no push) ~60s after the user's last
+  dropdown click; outside a git repo this is simply a no-op. If you do see a
+  `chore(dashboard): update overlay state [auto]` commit you didn't make, that's it.
+  Your own commits should never bundle it in with unrelated changes; if you touched it
+  yourself (the bucket-clear rule above), mention that in the commit.
 
 ## Cadence (the standing rhythm — see cadence.md)
 `cadence.md` explains the plan/pulse/review rhythm and theme-day concept in the
