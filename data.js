@@ -8,6 +8,9 @@
  * Loaded into the browser as a global: window.PM_DATA
  *
  * ---- SCHEMA -----------------------------------------------------------------
+ * meta.schemaVersion  number   the data-shape version — managed by tools/migrate.js,
+ *                              don't hand-edit it (see tools/schema.js).
+ *
  * project:
  *   id            string   stable kebab-case id (never change once set)
  *   name          string   display name
@@ -53,6 +56,7 @@
 
 window.PM_DATA = {
   meta: {
+    schemaVersion: 1,
     // Fed to the dashboard's "who's doing what" view — it treats nextActions/workstreams
     // whose `owner` doesn't match this (first-name match) as a colleague, not you.
     owner: "Your Name",

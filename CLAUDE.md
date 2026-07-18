@@ -110,6 +110,18 @@ skip straight to normal operation.
   people, working style, conventions). Kept SEPARATE from this manual so the manual stays
   stable. I read and maintain it every session: @MEMORY.md
 - **`tools/validate-data.js`** — integrity check for `data.js`; run before every commit.
+- **`tools/migrate.js`** — upgrades the user's data to the current schema version. The data carries
+  a `meta.schemaVersion`; `tools/schema.js` holds the version the code expects and `tools/migrations.js`
+  the ordered upgrade steps. Run `node tools/migrate.js` (it backs up to `.backups/` first) when the
+  validator says the schema is behind — e.g. after pulling a newer version of the tool. No-op when
+  already current.
+- **`tools/update.js`** — the manual "update the agent" flow: fetches a newer version of the tool
+  (a GitHub zip by default, or `--source <dir|zip|url>`), backs up the whole install to `.backups/`,
+  overwrites only the code files listed in `update-manifest.json` (default-preserve — `data.js`,
+  `pm-overlay-state.json`, `MEMORY.md`, `journal.md`, `cadence.md`, and `.claude/settings.json` are
+  never touched), then runs `tools/migrate.js` and `tools/validate-data.js` and restarts the server
+  if it was running. Manual only — nothing checks for updates on its own; run `node tools/update.js
+  --dry-run` first to see the plan.
 
 ## The overlay-override rule (read this before touching focus/today/priority in data.js)
 The user can move a task between Backlog / This Week / Today, or re-pick its priority,
@@ -186,11 +198,22 @@ fabricated deadline and the user stops trusting the whole board.
 - Keep it valid JS — a stray comma breaks the dashboard silently. After editing, run
   `node tools/validate-data.js` (it stubs `window`, then checks syntax + schema: ids,
   enums, ISO dates, capacity sum). Fix every error before committing.
+- `meta.schemaVersion` is the data-format version — **don't hand-edit it.** It's stamped
+  and bumped only by `tools/migrate.js`. Leave it as-is when you edit projects/team/contacts/meta.
 
 ## Capabilities available
 - If the user's other work lives under sibling folders/repos and they point you at one,
   go read it to populate a project's real status.
 - You can show inline visual snapshots in chat via the visualize tool when useful.
+
+**"update the agent" / "check for updates" / "upgrade this tool"**
+- This is a MANUAL, explicit ask — never run it on your own or check for updates unprompted.
+- Run `npm run update` (or `node tools/update.js`); add `--dry-run` first if the user wants to
+  see the plan before committing to it. It fetches a newer version of the tool, backs up the
+  whole install to `.backups/`, overwrites only code files (never `data.js`, `pm-overlay-state.json`,
+  `MEMORY.md`, `journal.md`, `cadence.md`, or `.claude/settings.json`), then runs `tools/migrate.js`
+  and `tools/validate-data.js` and restarts the server if it was running. Report the summary it
+  prints (old→new version, files updated, migration/validation result) back to the user.
 
 ## Version control (usually none — and that's fine)
 By default this workspace is a plain zip download with **no `.git`**, so there's nothing

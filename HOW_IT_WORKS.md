@@ -73,6 +73,11 @@ dashboard.
 | `journal.md` | Append-only session log |
 | `cadence.md` | Explains the plan/pulse/review check-in rhythm and theme-day concept |
 | `tools/validate-data.js` | Integrity check for `data.js`, run before committing |
+| `tools/migrate.js` | Upgrades your data to the current schema version (`npm run migrate`) |
+| `tools/migrations.js` | The ordered data-migration steps `migrate.js` runs |
+| `tools/schema.js` | The data schema version the current code expects (`SCHEMA_VERSION`) |
+| `tools/update.js` | Manual "update the agent" flow: pulls a newer version, preserves your data (`npm run update`) |
+| `update-manifest.json` | The code-file allowlist `update.js` is allowed to overwrite; everything else is preserved |
 | `tools/package.sh` | Builds a clean, git-free `project-manager-agent.zip` (`npm run package`) |
 | `tools/sync-version.js` | Stamps `package.json`'s version into the README (`npm run version:sync`) |
 | `.claude/settings.json` | Claude Code SessionStart hook that injects today's date |
@@ -87,6 +92,29 @@ private data. The zip gives you a clean folder with no git history in it. GitHub
 that zip automatically for any public repo (`.../archive/refs/heads/main.zip`), so no
 build step is involved. If you'd rather cut one yourself from a specific commit, for a
 release asset or an offline copy, `tools/package.sh` does it via `npm run package`.
+
+## Updating & data migrations
+
+Your install is a plain folder with no git link back here, so updating is a deliberate act, not
+an auto-pull — nothing in `server.js` or `start.sh` ever checks for a new version on its own. The
+design keeps **code and your data separable** so a newer version can replace the code without
+touching what you've written. Two independent version numbers make that safe:
+
+- **App version** (`package.json`) bumps every release — it drives "should I pull newer code?"
+- **Data schema version** (`meta.schemaVersion` in `data.js`, checked against `tools/schema.js`)
+  bumps only when the *shape* of the data changes — it drives "should I migrate my data?" Most
+  releases don't touch it.
+
+Ask your agent to "update the agent," or run `npm run update` (`node tools/update.js`) yourself.
+It fetches a newer version (the GitHub `main` zip by default, or `--source <dir|zip|url>`), backs
+up your **entire install** to `.backups/<timestamp>/`, then overwrites only the files listed in
+`update-manifest.json`'s `code` array — everything else (`data.js`, `pm-overlay-state.json`,
+`MEMORY.md`, `journal.md`, `cadence.md`, `.claude/settings.json`, `.compounds/`, `.backups/`) is
+preserved by default, whether or not the manifest even mentions it. It then runs
+`tools/migrate.js` (which reads your data's `schemaVersion`, applies any pending steps from
+`tools/migrations.js`, and snapshots your data into `.backups/` again first) and
+`tools/validate-data.js`, and restarts the server if it was running. `--dry-run` reports the
+full plan — files that would change, the version comparison — without writing anything.
 
 ## Privacy details
 

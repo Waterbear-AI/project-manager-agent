@@ -121,6 +121,20 @@ it out loud; a sentence each is plenty. After that you're into the loop above: r
 the dashboard and adjust it as you work, and message your agent whenever something
 changes.
 
+## Updating
+
+Getting a newer version of this tool is a manual ask — it never checks for updates or
+upgrades itself on its own. When you want the latest version, tell your agent to "update
+the agent," or run `npm run update` yourself.
+
+Either way, your data (`data.js`, `pm-overlay-state.json`, `journal.md`, `MEMORY.md`, and
+the rest of your notes) is preserved — the update only replaces the tool's own code files,
+and it backs up your entire install to `.backups/` before touching anything, so there's
+always a way back. If the data format has changed since your version, migration runs
+automatically as part of the update, so your portfolio comes out the other side in the
+shape the new code expects. Want to see the plan first? Run `node tools/update.js
+--dry-run`.
+
 ## A note on privacy
 
 This project lives on GitHub as a public template, free for anyone to copy. You download
