@@ -5,7 +5,7 @@
       "name": "dashboard",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js"],
-      "port": 4318
+      "port": 24318
     }
   ]
 }

@@ -79,10 +79,10 @@ skip straight to normal operation.
 - **`dashboard.html`** — the viewer + working-state UI (status dropdowns, promote/demote
   bucket dropdowns). Reads `data.js`. You normally never edit this (only to improve the UI).
 - **`server.js`** — zero-dependency local Node server. Serves `dashboard.html` + `data.js`
-  on `127.0.0.1:4318` and exposes `GET`/`PUT /api/state` for the overlay below. `npm start`
+  on `127.0.0.1:24318` and exposes `GET`/`PUT /api/state` for the overlay below. `npm start`
   runs it in the background under `node --watch` (auto-restarts on `server.js` edits;
   `dashboard.html`/`data.js` need no restart, already read fresh per request) — then open
-  `http://127.0.0.1:4318/` (replaces double-clicking the file). `npm stop` stops it, `npm run
+  `http://127.0.0.1:24318/` (replaces double-clicking the file). `npm stop` stops it, `npm run
   logs` tails `server.log`. `start.sh`/`stop.sh` hold the background/pid-file mechanics;
   `server.log`/`server.pid` are gitignored runtime state, not tracked.
 - **`pm-overlay-state.json`** — EPHEMERAL working-state overlay, written by the dashboard
