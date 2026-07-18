@@ -1,6 +1,6 @@
 # Project Manager Agent
 
-Version <!-- version:start -->`v1.0.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
+Version <!-- version:start -->`v1.1.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
 
 A local project manager you run through your coding agent. You talk in plain language,
 and it keeps a live dashboard of your projects up to date. It runs entirely on your own
