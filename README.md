@@ -2,6 +2,10 @@
 
 Version <!-- version:start -->`v1.0.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
 
+A local project manager you run through your coding agent. You talk in plain language,
+and it keeps a live dashboard of your projects up to date. It runs entirely on your own
+machine, with nothing to sign up for.
+
 ## The problem
 
 AI has made it normal for one person to run a whole stack of projects at once. Steps
@@ -53,21 +57,39 @@ by hand.
 
 ## What it looks like
 
-The dashboard opens with your whole portfolio at a glance: a stat strip up top, then
-Focus for Today and Focus for This Week. Each task carries its priority, a time
-estimate, and dropdowns to set its status or move it to another list.
+This is the dashboard your agent keeps up to date for you.
+
+### Focus for today and this week
+
+Your daily working view. A stat strip runs across the top, then Focus for Today (grouped
+by status) and Focus for This Week below it. Each task shows its priority, a time
+estimate, and dropdowns to change its status or move it to another list.
 
 ![The Project Manager dashboard, showing a stat strip (projects, active, at risk, overdue, open actions) above a Focus for Today list grouped into In Progress, In Review, and To Do, and a Focus for This Week list below. Each row shows a priority badge, a time estimate, the project name, the task, and status and move-to dropdowns. Sample data for a solo product builder named Alex Rivera.](docs/screenshot-dashboard.png)
 
-Further down, an All Projects grid gives you one card per project: its priority, health,
-progress bar, and next action at a glance.
+### All projects at a glance
+
+Further down the page, one card per project shows its priority, health, a progress bar,
+and its next action, so you can scan the whole portfolio in a few seconds.
 
 ![An All Projects grid of five project cards (Beacon, Harbor CRM, Atlas Docs, Signal Newsletter, and Grove). Each card shows the project name, a one-line summary, a priority badge, a health badge such as On track or At risk, a progress bar, the next action, and a footer with open-action and people counts and the date it was last touched.](docs/screenshot-projects.png)
+
+### A single project in depth
 
 Click any project card and its full context opens in a panel: the current status, the
 team, workstreams, every next action, and the milestones.
 
 ![A project detail panel for a sample app called Beacon, opened over the dashboard. It shows the project's status badges, one-line summary, current status notes, team members and their roles, workstreams, a list of next actions with owners and due dates, and milestones.](docs/screenshot-project.png)
+
+## Requirements
+
+- **A coding agent.** Claude Code and Codex both work. Anything similar that can read and
+  edit local files and run shell commands should be fine too.
+- **Node.js** on your machine, to run the local dashboard server. Not sure whether you
+  have it? Run the Quickstart below and your agent will tell you what's missing.
+- **git** is optional. You only need it if you later decide to keep your own private
+  version history (see [A note on privacy](#a-note-on-privacy)). The tool runs fine
+  without it.
 
 ## Quickstart
 
@@ -109,15 +131,6 @@ somewhere public.
 
 Want a backup, or the same portfolio on two machines? Set up a private git repo of your
 own. It's entirely optional, and the tool runs fine without one.
-
-## Requirements
-
-- **A coding agent.** Claude Code and Codex both work. Anything similar that can read and
-  edit local files and run shell commands should be fine too.
-- **Node.js** on your machine, to run the local dashboard server. Not sure whether you
-  have it? Run the Quickstart anyway and your agent will tell you what's missing.
-- **git** is optional. You only need it if you later decide to keep your own private
-  version history (see the privacy note above). The tool runs fine without it.
 
 ## Platform support
 
