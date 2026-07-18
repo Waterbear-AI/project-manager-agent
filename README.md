@@ -1,6 +1,6 @@
 # Project Manager Agent
 
-<!-- version:start -->`v1.0.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
+Version <!-- version:start -->`v1.0.0`<!-- version:end --> · built and tested on macOS ([platform notes](#platform-support))
 
 ## The problem
 
